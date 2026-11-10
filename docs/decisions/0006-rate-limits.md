@@ -67,8 +67,24 @@ weakness is that a caller can use up to `2 x limit` across a window boundary.
 field in the request is over its limit, the request is rejected and **nothing is
 counted for any field** (all-or-nothing under one lock). That avoids half-executed
 operations (for instance a mutation running while the query next to it is refused)
-and makes retries simple. Because the check runs in the router's analysis phase,
-before query planning, a rejected request never reaches a subgraph.
+and makes retries simple. Because the check runs just before query planning, a rejected
+request never reaches a subgraph.
+
+**Charged after authorization, not before.** The plugin works in two hooks. The analysis
+hook only *records who is calling* (the JWT is visible there). The limit is checked and
+charged in the query-plan hook, which runs after `@requiresScopes` is enforced. In `reject`
+mode (ADR 0003) a request that selects a field the caller may not read is refused with HTTP
+403 before planning, so it never reaches the charge: **a request refused for a missing scope
+costs no quota.**
+
+This replaces the first version, which charged in the analysis hook, before authorization.
+There, refused attempts used up the limit (observed: a token without the scope asking for a
+protected field eight times gave `403` five times, then `429`), so a caller with quota left,
+and above all every anonymous caller sharing one address bucket, could be locked out of
+*public* queries by refused requests. The price of the change: probing for protected fields
+no longer costs quota. Each probe still costs the router parsing, validation and the
+authorization check, but never a subgraph call. If that matters, the next step is a separate,
+smaller bucket for authorization failures.
 
 **What a rejected call returns.** HTTP `429`, no `data`, one error per exceeded field:
 
@@ -80,7 +96,7 @@ before query planning, a rejected request never reaches a subgraph.
 
 A request that needs more units than `limit` in a single request (for example 6
 aliases against a limit of 5) can never succeed; the message says so.
-`Retry-After` as an HTTP header is not set: the analysis hook cannot add headers.
+`Retry-After` as an HTTP header is not set: the hook cannot add headers.
 `retryAfterSeconds` carries the same information.
 
 **Memory bound.** At most `max_buckets` counters (default 10 000, plugin config).
@@ -99,10 +115,12 @@ failing open or closed when it is down. Out of scope here.
 Unit tests in `router/src/rate_limit/` cover the limiter (limit, recovery, two callers,
 all-or-nothing, bound and eviction, an impossible request), the operation counting
 (aliases, fragments, nesting, `@skip`) and the directive parsing (every bad-argument
-case). `scripts/rate-limit-cases.mjs` runs against the real stack: allowed and rejected
-calls, recovery after the window, two callers kept apart, an anonymous caller, one
-request with several limited fields, and a refused mutation that is shown not to have
-run. Rejected requests appear in the router log with `subgraph_requests: 0`.
+case). The hooks themselves are not unit-tested, so `scripts/rate-limit-cases.mjs` runs
+against the real stack: allowed and rejected calls, recovery after the window, two callers
+kept apart, an anonymous caller, one request with several limited fields, a refused mutation
+that is shown not to have run, and six requests refused for a missing scope that are shown
+not to have been charged. Rejected requests appear in the router log with
+`subgraph_requests: 0`.
 `scripts/rate-limit-reload.mjs` edits the supergraph the router is polling and shows a
 changed limit taking effect with no restart; an invalid `@rateLimit` is reported by the
 router as `Failed to build new supergraph data: Error from plugin: Invalid @rateLimit:
@@ -115,5 +133,7 @@ router as `Failed to build new supergraph data: Error from plugin: Invalid @rate
   The decision checks in the governance batch forbid `@rateLimit` on fields that
   implement interface fields, which closes this.
 - The fixed-window boundary burst above.
+- Requests refused for a missing scope are free for the limiter (see above), so probing
+  for protected fields is bounded only by what the router can parse and validate.
 - One mutex guards the counters. Fine for this exercise; sharding is the first step
   if it ever shows up in a profile.
