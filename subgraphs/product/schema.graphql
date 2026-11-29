@@ -24,13 +24,7 @@ type Product implements Node
   id: ID!
   name: String!
   price: Float!
-  status: ProductStatus!
   internalCost: Float! @requiresScopes(scopes: [["catalog:read:internal"]])
-}
-
-enum ProductStatus {
-  active
-  retired
 }
 
 type Query {
