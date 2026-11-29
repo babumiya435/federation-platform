@@ -38,6 +38,7 @@ type Product
   @extends
 {
   id: ID!
+  name: Int!
   reviews: [Review!]! @rateLimit(limit: 20, windowSeconds: 10)
 }
 
