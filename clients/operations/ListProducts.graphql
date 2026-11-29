@@ -5,7 +5,7 @@ query ListProducts($first: Int!, $after: String) {
       node {
         id
         name
-        price
+        pricee
       }
     }
     pageInfo {
