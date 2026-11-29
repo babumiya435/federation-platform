@@ -82,8 +82,23 @@ builder.asEntity(Node, {
   },
 });
 
+type FeaturedEdgeShape = { node: ProductRecord; cursor: string };
+const FeaturedEdge = builder.objectRef<FeaturedEdgeShape>("FeaturedEdge").implement({
+  fields: (t) => ({ node: t.field({ type: Product, resolve: (edge) => edge.node }), cursor: t.exposeString("cursor") }),
+});
+const FeaturedConnection = builder.objectRef<{ edges: FeaturedEdgeShape[] }>("FeaturedConnection").implement({
+  fields: (t) => ({
+    edges: t.field({ type: [FeaturedEdge], resolve: (connection) => connection.edges }),
+  }),
+});
+
 builder.queryType({
   fields: (fieldBuilder) => ({
+    featured: fieldBuilder.field({
+      type: FeaturedConnection,
+      args: { first: fieldBuilder.arg.int(), after: fieldBuilder.arg.string() },
+      resolve: (_root, _args, context) => ({ edges: context.store.all().map((node) => ({ node, cursor: node.id })) }),
+    }),
     products: fieldBuilder.connection({
       type: Product,
       description: "All products, Relay-paginated.",

@@ -5,6 +5,15 @@ extend schema
 
 directive @rateLimit(cost: Int! = 1, limit: Int!, windowSeconds: Int!) on FIELD_DEFINITION
 
+type FeaturedConnection {
+  edges: [FeaturedEdge!]!
+}
+
+type FeaturedEdge {
+  node: Product!
+  cursor: String!
+}
+
 interface Node
   @key(fields: "id")
 {
@@ -28,6 +37,8 @@ type Product implements Node
 }
 
 type Query {
+  featured(first: Int, after: String): FeaturedConnection!
+
   """All products, Relay-paginated."""
   products(before: String, after: String, first: Int, last: Int): QueryProductsConnection! @rateLimit(limit: 5, windowSeconds: 10)
 }
