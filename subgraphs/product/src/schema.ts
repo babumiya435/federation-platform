@@ -8,7 +8,7 @@ import { ProductStore, type ProductRecord } from "./data.js";
 
 /** Scope vocabulary: see docs/decisions/0003-authorization.md. */
 export const SCOPES = {
-  catalogInternal: "catalog:read:internal",
+  catalogInternal: "catalog:read:secret",
 } as const;
 
 export interface Context {
