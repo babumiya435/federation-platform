@@ -29,7 +29,7 @@ type Product implements Node
 
 type Query {
   """All products, Relay-paginated."""
-  products(before: String, after: String, first: Int, last: Int): QueryProductsConnection! @rateLimit(limit: 5, windowSeconds: 100000)
+  products(before: String, after: String, first: Int, last: Int): QueryProductsConnection! @rateLimit(limit: 5, windowSeconds: 10)
 }
 
 type QueryProductsConnection {
