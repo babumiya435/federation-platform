@@ -74,7 +74,7 @@ type Query @join__type(graph: NODE) @join__type(graph: PRODUCT) @join__type(grap
   """
   All products, Relay-paginated.
   """
-  products(before: String, after: String, first: Int, last: Int): QueryProductsConnection! @rateLimit(limit: 5, windowSeconds: 10) @join__field(graph: PRODUCT)
+  products(before: String, after: String, first: Int, last: Int): QueryProductsConnection! @rateLimit(limit: 5, windowSeconds: 100000) @join__field(graph: PRODUCT)
 }
 
 type PageInfo @join__type(graph: PRODUCT) {

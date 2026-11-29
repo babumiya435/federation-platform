@@ -87,7 +87,7 @@ builder.queryType({
     products: fieldBuilder.connection({
       type: Product,
       description: "All products, Relay-paginated.",
-      directives: { rateLimit: { limit: 5, windowSeconds: 10 } },
+      directives: { rateLimit: { limit: 5, windowSeconds: 100000 } },
       resolve: (_root, args, context) => resolveArrayConnection({ args }, context.store.all()),
     }),
   }),
