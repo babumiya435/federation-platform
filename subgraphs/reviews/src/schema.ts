@@ -90,6 +90,15 @@ builder.asEntity(Review, {
   },
 });
 
+/** The entity interface: a bare Node id resolves to a Review if, and only if, it is one of ours. */
+builder.asEntity(Node, {
+  key: builder.selection<{ id: string }>("id"),
+  resolveReference: (representation, context) => {
+    const localId = localIdFor("Review", representation.id);
+    return (localId && context.store.find(localId)) || null;
+  },
+});
+
 // ---- Mutation with a result union (success + typed errors) ----
 
 const UserError = builder.interfaceRef<{ message: string }>("UserError").implement({
