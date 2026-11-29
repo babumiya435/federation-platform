@@ -165,7 +165,7 @@ async function productExists(context: Context, id: string): Promise<boolean> {
 builder.mutationType({
   fields: (fieldBuilder) => ({
     addReview: fieldBuilder.field({
-      type: AddReviewSuccess,
+      type: AddReviewResult,
       directives: { rateLimit: { limit: 2, windowSeconds: 10 } },
       args: { input: fieldBuilder.arg({ type: AddReviewInput, required: true }) },
       resolve: async (_root, { input }, context) => {

@@ -112,7 +112,7 @@ type InvalidRatingError implements UserError @join__type(graph: REVIEWS) @join__
 }
 
 type Mutation @join__type(graph: REVIEWS) {
-  addReview(input: AddReviewInput!): AddReviewSuccess! @rateLimit(limit: 2, windowSeconds: 10)
+  addReview(input: AddReviewInput!): AddReviewResult! @rateLimit(limit: 2, windowSeconds: 10)
 }
 
 type ProductNotFoundError implements UserError @join__type(graph: REVIEWS) @join__implements(graph: REVIEWS, interface: "UserError") {

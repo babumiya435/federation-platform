@@ -24,7 +24,7 @@ type InvalidRatingError implements UserError {
 }
 
 type Mutation {
-  addReview(input: AddReviewInput!): AddReviewSuccess! @rateLimit(limit: 2, windowSeconds: 10)
+  addReview(input: AddReviewInput!): AddReviewResult! @rateLimit(limit: 2, windowSeconds: 10)
 }
 
 interface Node
