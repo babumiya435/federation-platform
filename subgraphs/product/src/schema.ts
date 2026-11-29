@@ -82,8 +82,15 @@ builder.asEntity(Node, {
   },
 });
 
+const ProductFilter = builder.inputType("ProductFilter", { fields: (t) => ({ maxPrice: t.float() }) });
+
 builder.queryType({
   fields: (fieldBuilder) => ({
+    cheapProducts: fieldBuilder.field({
+      type: [Product],
+      args: { filter: fieldBuilder.arg({ type: ProductFilter }) },
+      resolve: (_root, args, context) => context.store.all().filter((product) => product.price <= (args.filter?.maxPrice ?? Infinity)),
+    }),
     products: fieldBuilder.connection({
       type: Product,
       description: "All products, Relay-paginated.",

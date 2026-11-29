@@ -71,6 +71,7 @@ directive @rateLimit(cost: Int! = 1, limit: Int!, windowSeconds: Int!) on FIELD_
 
 type Query @join__type(graph: NODE) @join__type(graph: PRODUCT) @join__type(graph: REVIEWS) {
   node(id: ID!): Node @join__field(graph: NODE)
+  cheapProducts(filter: ProductFilter): [Product!]! @join__field(graph: PRODUCT)
   """
   All products, Relay-paginated.
   """
@@ -137,6 +138,10 @@ interface UserError @join__type(graph: REVIEWS) {
 }
 
 union AddReviewResult @join__type(graph: REVIEWS) @join__unionMember(graph: REVIEWS, member: "AddReviewSuccess") @join__unionMember(graph: REVIEWS, member: "ProductNotFoundError") @join__unionMember(graph: REVIEWS, member: "InvalidRatingError") = AddReviewSuccess | ProductNotFoundError | InvalidRatingError
+
+input ProductFilter @join__type(graph: PRODUCT) {
+  maxPrice: Float
+}
 
 input AddReviewInput @join__type(graph: REVIEWS) {
   productId: ID!
