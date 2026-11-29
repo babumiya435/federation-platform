@@ -21,7 +21,7 @@ type PageInfo {
 type Product implements Node
   @key(fields: "id")
 {
-  id: ID! @rateLimit(limit: 10, windowSeconds: 10)
+  id: ID!
   name: String!
   price: Float!
   internalCost: Float! @requiresScopes(scopes: [["catalog:read:internal"]])

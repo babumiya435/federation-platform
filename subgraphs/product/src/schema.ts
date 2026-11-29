@@ -55,7 +55,7 @@ const Product = builder.objectRef<ProductRecord>("Product");
 Product.implement({
   interfaces: [Node],
   fields: (fieldBuilder) => ({
-    id: fieldBuilder.exposeID("id", { directives: { rateLimit: { limit: 10, windowSeconds: 10 } } }),
+    id: fieldBuilder.exposeID("id"),
     name: fieldBuilder.exposeString("name"),
     price: fieldBuilder.exposeFloat("price"),
     internalCost: fieldBuilder.exposeFloat("internalCost", {
