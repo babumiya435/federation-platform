@@ -42,10 +42,7 @@ const builder = new SchemaBuilder<{
  * entities and which concrete type it is (docs/decisions/0010-node-interface-object.md).
  */
 const Node = builder.interfaceRef<{ id: string }>("Node").implement({
-  fields: (fieldBuilder) => ({
-    id: fieldBuilder.id({ resolve: (node) => node.id }),
-    createdAt: fieldBuilder.string({ resolve: () => "2026-01-01" }),
-  }),
+  fields: (fieldBuilder) => ({ id: fieldBuilder.id({ resolve: (node) => node.id }) }),
   resolveType: () => Product,
 });
 
@@ -59,7 +56,6 @@ Product.implement({
   interfaces: [Node],
   fields: (fieldBuilder) => ({
     id: fieldBuilder.exposeID("id"),
-    createdAt: fieldBuilder.string({ resolve: () => "2026-01-01" }),
     name: fieldBuilder.exposeString("name"),
     price: fieldBuilder.exposeFloat("price"),
     internalCost: fieldBuilder.exposeFloat("internalCost", {
