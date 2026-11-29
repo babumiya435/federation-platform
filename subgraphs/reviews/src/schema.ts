@@ -53,7 +53,6 @@ const Product = builder.externalRef("Product", builder.selection<{ id: string }>
 Product.implement({
   fields: (fieldBuilder) => ({
     id: fieldBuilder.exposeID("id"),
-    name: fieldBuilder.int({ resolve: () => 1 }),
     reviews: fieldBuilder.field({
       type: [Review],
       directives: { rateLimit: { limit: 20, windowSeconds: 10 } },
