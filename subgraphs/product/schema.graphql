@@ -27,13 +27,7 @@ type Product implements Node
   internalCost: Float! @requiresScopes(scopes: [["catalog:read:internal"]])
 }
 
-input ProductFilter {
-  maxPrice: Float
-}
-
 type Query {
-  cheapProducts(filter: ProductFilter): [Product!]!
-
   """All products, Relay-paginated."""
   products(before: String, after: String, first: Int, last: Int): QueryProductsConnection! @rateLimit(limit: 5, windowSeconds: 10)
 }
