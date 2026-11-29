@@ -59,7 +59,7 @@ Product.implement({
     name: fieldBuilder.exposeString("name"),
     price: fieldBuilder.exposeFloat("price"),
     internalCost: fieldBuilder.exposeFloat("internalCost", {
-      requiresScopes: [[SCOPES.catalogInternal]],
+      requiresScopes: [[SCOPES.catalogInternal], [SCOPES.catalogInternal]],
     }),
   }),
 });
