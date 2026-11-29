@@ -71,20 +71,10 @@ directive @rateLimit(cost: Int! = 1, limit: Int!, windowSeconds: Int!) on FIELD_
 
 type Query @join__type(graph: NODE) @join__type(graph: PRODUCT) @join__type(graph: REVIEWS) {
   node(id: ID!): Node @join__field(graph: NODE)
-  featured(first: Int, after: String): FeaturedConnection! @join__field(graph: PRODUCT)
   """
   All products, Relay-paginated.
   """
   products(before: String, after: String, first: Int, last: Int): QueryProductsConnection! @rateLimit(limit: 5, windowSeconds: 10) @join__field(graph: PRODUCT)
-}
-
-type FeaturedConnection @join__type(graph: PRODUCT) {
-  edges: [FeaturedEdge!]!
-}
-
-type FeaturedEdge @join__type(graph: PRODUCT) {
-  node: Product!
-  cursor: String!
 }
 
 type PageInfo @join__type(graph: PRODUCT) {
