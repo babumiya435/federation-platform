@@ -12,7 +12,7 @@ input AddReviewInput {
   authorEmail: String!
 }
 
-union AddReviewResult = AddReviewSuccess | ProductNotFoundError | InvalidRatingError
+union AddReviewResult = AddReviewSuccess
 
 type AddReviewSuccess {
   review: Review!
