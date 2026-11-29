@@ -50,6 +50,8 @@ const Node = builder.interfaceRef<{ id: string }>("Node").implement({
  * This subgraph owns Product. Reviews live in their own subgraph, which adds `Product.reviews`
  * and refers back to a product by its id (docs/decisions/0009-reviews-subgraph.md).
  */
+const ProductStatus = builder.enumType("ProductStatus", { values: ["active", "retired"] as const });
+
 const Product = builder.objectRef<ProductRecord>("Product");
 
 Product.implement({
@@ -58,6 +60,7 @@ Product.implement({
     id: fieldBuilder.exposeID("id"),
     name: fieldBuilder.exposeString("name"),
     price: fieldBuilder.exposeFloat("price"),
+    status: fieldBuilder.field({ type: ProductStatus, resolve: () => "active" as const }),
     internalCost: fieldBuilder.exposeFloat("internalCost", {
       requiresScopes: [[SCOPES.catalogInternal]],
     }),

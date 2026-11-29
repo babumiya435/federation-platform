@@ -88,6 +88,7 @@ type Product implements Node @join__type(graph: PRODUCT, key: "id") @join__type(
   id: ID!
   name: String! @join__field(graph: PRODUCT)
   price: Float! @join__field(graph: PRODUCT)
+  status: ProductStatus! @join__field(graph: PRODUCT)
   internalCost: Float! @join__field(graph: PRODUCT) @requiresScopes(scopes: [["catalog:read:internal"]])
   reviews: [Review!]! @rateLimit(limit: 20, windowSeconds: 10) @join__field(graph: REVIEWS)
 }
@@ -137,6 +138,11 @@ interface UserError @join__type(graph: REVIEWS) {
 }
 
 union AddReviewResult @join__type(graph: REVIEWS) @join__unionMember(graph: REVIEWS, member: "AddReviewSuccess") @join__unionMember(graph: REVIEWS, member: "ProductNotFoundError") @join__unionMember(graph: REVIEWS, member: "InvalidRatingError") = AddReviewSuccess | ProductNotFoundError | InvalidRatingError
+
+enum ProductStatus @join__type(graph: PRODUCT) {
+  active @join__enumValue(graph: PRODUCT)
+  retired @join__enumValue(graph: PRODUCT)
+}
 
 input AddReviewInput @join__type(graph: REVIEWS) {
   productId: ID!
