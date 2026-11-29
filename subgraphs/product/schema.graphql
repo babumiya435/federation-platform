@@ -24,7 +24,7 @@ type Product implements Node
   id: ID!
   name: String!
   price: Float!
-  internalCost: Float! @requiresScopes(scopes: [["Catalog-Read"]])
+  internalCost: Float! @requiresScopes(scopes: [["catalog:read:internal"]])
 }
 
 type Query {
