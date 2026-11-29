@@ -136,7 +136,7 @@ interface UserError @join__type(graph: REVIEWS) {
   message: String!
 }
 
-union AddReviewResult @join__type(graph: REVIEWS) @join__unionMember(graph: REVIEWS, member: "AddReviewSuccess") = AddReviewSuccess
+union AddReviewResult @join__type(graph: REVIEWS) @join__unionMember(graph: REVIEWS, member: "AddReviewSuccess") @join__unionMember(graph: REVIEWS, member: "ProductNotFoundError") @join__unionMember(graph: REVIEWS, member: "InvalidRatingError") = AddReviewSuccess | ProductNotFoundError | InvalidRatingError
 
 input AddReviewInput @join__type(graph: REVIEWS) {
   productId: ID!

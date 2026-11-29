@@ -124,7 +124,7 @@ const InvalidRatingError = builder
   });
 
 const AddReviewResult = builder.unionType("AddReviewResult", {
-  types: [AddReviewSuccess],
+  types: [AddReviewSuccess, ProductNotFoundError, InvalidRatingError],
   resolveType: (value) => {
     if ("review" in value) return AddReviewSuccess;
     if ("productId" in value) return ProductNotFoundError;
