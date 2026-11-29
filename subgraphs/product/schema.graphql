@@ -22,7 +22,7 @@ type Product implements Node
   @key(fields: "id")
 {
   id: ID!
-  title: String!
+  name: String!
   price: Float!
   internalCost: Float! @requiresScopes(scopes: [["catalog:read:internal"]])
 }
