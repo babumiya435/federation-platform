@@ -151,7 +151,7 @@ forged, expired and malformed tokens, and how the request id is forwarded.
 
 ## Schema governance
 
-`pnpm governance` runs six checks, keeps going after a failure and prints a summary. CI runs
+`pnpm governance` runs seven checks, keeps going after a failure and prints a summary. CI runs
 each as its own job, so a failure names the check that failed.
 
 | Check | Fails when |
@@ -226,7 +226,7 @@ All nine passed on the pull request that added them.
 | 1. Limits and scopes enforced at the gateway, for signed-in and anonymous callers | job `stack`: `smoke.mjs` (scopes), `rate-limit-cases.mjs` (limits), `rate-limit-reload.mjs` (changing one needs no router change) |
 | 2. Any entity fetchable by id from one place, and a new entity type keeps working | job `add-node-type`; `smoke.mjs` and `boundary-check.mjs` resolve Products and Reviews through `node(id)` |
 | 3. Two or more subgraphs owning different types, with a reference across the boundary | job `stack`: `boundary-check.mjs` asserts from the router's own log that one query called `product`, then `reviews`, then `product` again |
-| 4. Governance without a human | the six governance jobs and `check` |
+| 4. Governance without a human | the seven governance jobs and `check` |
 
 ## Not done, and known limits
 

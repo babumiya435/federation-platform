@@ -74,7 +74,7 @@ and `rate-limit-cases.mjs` waits out a window first on purpose.
 ## 4. Governance, and the rename scenario from the brief
 
 ```sh
-pnpm governance        # six checks, one summary
+pnpm governance        # seven checks, one summary
 ```
 
 A pull request that renames a field a client operation uses must fail readably:
