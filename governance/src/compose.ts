@@ -1,10 +1,12 @@
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { composeSupergraph, type SubgraphInput } from "./composition.js";
+import { buildPublicSupergraph } from "./public-contract.js";
 
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
 const registryPath = fileURLToPath(new URL("../subgraphs.json", import.meta.url));
 const target = `${repoRoot}supergraph/supergraph.graphql`;
+const publicTarget = `${repoRoot}supergraph/public.graphql`;
 
 function fail(lines: string[]): never {
   console.error(lines.join("\n"));
@@ -36,21 +38,31 @@ if (!result.ok) {
   fail(["Composition failed:", ...result.errors.map((error) => `  ${error}`)]);
 }
 
+// The public contract is derived from the full supergraph (docs/decisions/0011-public-contract.md),
+// so it is regenerated and checked for drift together with it.
+const outputs = [
+  { path: target, label: "supergraph/supergraph.graphql", content: result.supergraphSdl },
+  { path: publicTarget, label: "supergraph/public.graphql", content: buildPublicSupergraph(result.supergraphSdl) },
+];
+
 if (process.argv.includes("--check")) {
-  let committed = "";
-  try {
-    committed = readFileSync(target, "utf8");
-  } catch {
-    // treated as stale below
-  }
-  if (committed !== result.supergraphSdl) {
+  const stale = outputs.filter(({ path, content }) => {
+    try {
+      return readFileSync(path, "utf8") !== content;
+    } catch {
+      return true; // a missing file is stale
+    }
+  });
+  if (stale.length > 0) {
     fail([
-      "supergraph/supergraph.graphql is out of date with the subgraph schemas.",
+      ...stale.map(({ label }) => `${label} is out of date with the subgraph schemas.`),
       "Run `pnpm graph:update` and commit the result.",
     ]);
   }
-  console.log("supergraph.graphql composes and is up to date");
+  console.log("supergraph.graphql and public.graphql compose and are up to date");
 } else {
-  writeFileSync(target, result.supergraphSdl);
-  console.log(`wrote ${target}`);
+  for (const { path, content } of outputs) {
+    writeFileSync(path, content);
+    console.log(`wrote ${path}`);
+  }
 }
