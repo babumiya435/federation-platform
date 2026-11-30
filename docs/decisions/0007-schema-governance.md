@@ -1,6 +1,6 @@
 # 0007 - Schema governance
 
-Status: accepted
+Status: accepted. Extended by [0011](0011-public-contract.md), which adds a seventh check (`public-contract`).
 
 ## Context
 

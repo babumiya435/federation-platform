@@ -13,6 +13,7 @@ Short numbered records, written when each decision was made. Status is `accepted
 | [0007](0007-schema-governance.md) | Schema governance | the six checks, what breaking-change detection guarantees, branch protection |
 | [0009](0009-reviews-subgraph.md) | Reviews in their own subgraph | two subgraphs owning different types, references across the boundary |
 | [0010](0010-node-interface-object.md) | node(id) as an interface object | a node subgraph that knows no types and never changes, and how unknown ids still return null |
+| [0011](0011-public-contract.md) | Public contract | a second supergraph built from `@tag(name: "public")`, the allowlist rule, and what refuses a stray field |
 
 To record a new decision, add the next number, keep it to context, decision, trade-offs, and
 link it here. Decisions that change an earlier one say so in both files.
