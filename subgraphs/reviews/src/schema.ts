@@ -55,6 +55,7 @@ Product.implement({
     id: fieldBuilder.exposeID("id"),
     reviews: fieldBuilder.field({
       type: [Review],
+      tag: "public",
       directives: { rateLimit: { limit: 20, windowSeconds: 10 } },
       resolve: (product, _args, context) => {
         const productLocalId = localIdFor("Product", product.id);
@@ -67,15 +68,16 @@ Product.implement({
 Review.implement({
   interfaces: [Node],
   fields: (fieldBuilder) => ({
-    id: fieldBuilder.exposeID("id"),
-    rating: fieldBuilder.exposeInt("rating"),
-    body: fieldBuilder.exposeString("body"),
+    id: fieldBuilder.exposeID("id", { tag: "public" }),
+    rating: fieldBuilder.exposeInt("rating", { tag: "public" }),
+    body: fieldBuilder.exposeString("body", { tag: "public" }),
     authorEmail: fieldBuilder.exposeString("authorEmail", {
       requiresScopes: [[SCOPES.reviewsPii]],
     }),
     // A reference across the subgraph boundary: only the id is known here.
     product: fieldBuilder.field({
       type: Product,
+      tag: "public",
       resolve: (review) => ({ id: productId(review.productLocalId) }),
     }),
   }),

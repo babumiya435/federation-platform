@@ -1,4 +1,4 @@
-schema @link(url: "https://specs.apollo.dev/link/v1.0") @link(url: "https://specs.apollo.dev/join/v0.5", for: EXECUTION) @link(url: "https://specs.apollo.dev/requiresScopes/v0.1", for: SECURITY) @link(url: "https://platform.local/rate-limit/v1.0", import: ["@rateLimit"]) {
+schema @link(url: "https://specs.apollo.dev/link/v1.0") @link(url: "https://specs.apollo.dev/join/v0.5", for: EXECUTION) @link(url: "https://specs.apollo.dev/tag/v0.3") @link(url: "https://specs.apollo.dev/requiresScopes/v0.1", for: SECURITY) @link(url: "https://platform.local/rate-limit/v1.0", import: ["@rateLimit"]) {
   query: Query
   mutation: Mutation
 }
@@ -57,6 +57,8 @@ enum link__Purpose {
   EXECUTION
 }
 
+directive @tag(name: String!) repeatable on FIELD_DEFINITION | OBJECT | INTERFACE | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE | INPUT_OBJECT | INPUT_FIELD_DEFINITION | SCHEMA
+
 directive @requiresScopes(scopes: [[requiresScopes__Scope!]!]!) on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM
 
 scalar requiresScopes__Scope
@@ -74,32 +76,32 @@ type Query @join__type(graph: NODE) @join__type(graph: PRODUCT) @join__type(grap
   """
   All products, Relay-paginated.
   """
-  products(before: String, after: String, first: Int, last: Int): QueryProductsConnection! @rateLimit(limit: 5, windowSeconds: 10) @join__field(graph: PRODUCT)
+  products(before: String, after: String, first: Int, last: Int): QueryProductsConnection! @rateLimit(limit: 5, windowSeconds: 10) @join__field(graph: PRODUCT) @tag(name: "public")
 }
 
 type PageInfo @join__type(graph: PRODUCT) {
-  hasNextPage: Boolean!
-  hasPreviousPage: Boolean!
-  startCursor: String
-  endCursor: String
+  hasNextPage: Boolean! @tag(name: "public")
+  hasPreviousPage: Boolean! @tag(name: "public")
+  startCursor: String @tag(name: "public")
+  endCursor: String @tag(name: "public")
 }
 
 type Product implements Node @join__type(graph: PRODUCT, key: "id") @join__type(graph: REVIEWS, key: "id", extension: true) @join__implements(graph: PRODUCT, interface: "Node") {
-  id: ID!
-  name: String! @join__field(graph: PRODUCT)
-  price: Float! @join__field(graph: PRODUCT)
+  id: ID! @tag(name: "public")
+  name: String! @join__field(graph: PRODUCT) @tag(name: "public")
+  price: Float! @join__field(graph: PRODUCT) @tag(name: "public")
   internalCost: Float! @join__field(graph: PRODUCT) @requiresScopes(scopes: [["catalog:read:internal"]])
-  reviews: [Review!]! @rateLimit(limit: 20, windowSeconds: 10) @join__field(graph: REVIEWS)
+  reviews: [Review!]! @rateLimit(limit: 20, windowSeconds: 10) @join__field(graph: REVIEWS) @tag(name: "public")
 }
 
 type QueryProductsConnection @join__type(graph: PRODUCT) {
-  pageInfo: PageInfo!
-  edges: [QueryProductsConnectionEdge!]!
+  pageInfo: PageInfo! @tag(name: "public")
+  edges: [QueryProductsConnectionEdge!]! @tag(name: "public")
 }
 
 type QueryProductsConnectionEdge @join__type(graph: PRODUCT) {
-  node: Product!
-  cursor: String!
+  node: Product! @tag(name: "public")
+  cursor: String! @tag(name: "public")
 }
 
 type AddReviewSuccess @join__type(graph: REVIEWS) {
@@ -121,11 +123,11 @@ type ProductNotFoundError implements UserError @join__type(graph: REVIEWS) @join
 }
 
 type Review implements Node @join__type(graph: REVIEWS, key: "id") @join__implements(graph: REVIEWS, interface: "Node") {
-  id: ID!
-  rating: Int!
-  body: String!
+  id: ID! @tag(name: "public")
+  rating: Int! @tag(name: "public")
+  body: String! @tag(name: "public")
   authorEmail: String! @requiresScopes(scopes: [["reviews:read:pii"]])
-  product: Product!
+  product: Product! @tag(name: "public")
 }
 
 interface Node @join__type(graph: NODE, key: "id", isInterfaceObject: true) @join__type(graph: PRODUCT, key: "id") @join__type(graph: REVIEWS, key: "id") {

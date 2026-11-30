@@ -1,5 +1,5 @@
 extend schema
-  @link(url: "https://specs.apollo.dev/federation/v2.9", import: ["@extends", "@key", "@requiresScopes", "@composeDirective"])
+  @link(url: "https://specs.apollo.dev/federation/v2.9", import: ["@extends", "@key", "@requiresScopes", "@tag", "@composeDirective"])
   @link(url: "https://platform.local/rate-limit/v1.0", import: ["@rateLimit"])
   @composeDirective(name: "@rateLimit")
 
@@ -38,7 +38,7 @@ type Product
   @extends
 {
   id: ID!
-  reviews: [Review!]! @rateLimit(limit: 20, windowSeconds: 10)
+  reviews: [Review!]! @tag(name: "public") @rateLimit(limit: 20, windowSeconds: 10)
 }
 
 type ProductNotFoundError implements UserError {
@@ -49,11 +49,11 @@ type ProductNotFoundError implements UserError {
 type Review implements Node
   @key(fields: "id")
 {
-  id: ID!
-  rating: Int!
-  body: String!
+  id: ID! @tag(name: "public")
+  rating: Int! @tag(name: "public")
+  body: String! @tag(name: "public")
   authorEmail: String! @requiresScopes(scopes: [["reviews:read:pii"]])
-  product: Product!
+  product: Product! @tag(name: "public")
 }
 
 interface UserError {
