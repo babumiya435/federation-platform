@@ -19,6 +19,7 @@ const send = (query, sub) => post(query, sub ? tokenFor(sub) : undefined);
 const PRODUCTS = "{ products(first: 1) { edges { node { name } } } }";
 const isLimited = (result) => result.status === 429 && result.body.errors?.[0]?.extensions?.code === "RATE_LIMITED";
 const isServed = (result) => result.status === 200 && !result.body.errors;
+const isDenied = (result) => result.status === 403 && result.body.errors?.[0]?.extensions?.code === "UNAUTHORIZED_FIELD_OR_TYPE";
 
 const { expect, finish } = createChecks();
 
@@ -146,7 +147,25 @@ await sleep((WINDOW_SECONDS + 1) * 1000);
   );
 }
 
-// 6. recovery once the window has passed
+// 6. a request refused for a missing scope is not charged: the limit is spent only on requests
+// that authorization lets through
+{
+  const needsScope = "{ products(first: 1) { edges { node { name internalCost } } } }";
+  const denied = [];
+  for (let call = 1; call <= 6; call++) denied.push(await send(needsScope, "rl-noscope"));
+  expect(
+    "six requests refused for a missing scope are all refused with 403, none with 429",
+    denied.every(isDenied),
+    denied.filter((result) => !isDenied(result)).slice(0, 1),
+  );
+  const afterwards = [];
+  for (let call = 1; call <= 5; call++) afterwards.push(await send(PRODUCTS, "rl-noscope"));
+  expect("the refused requests were not charged: the caller still has its full limit of 5", afterwards.every(isServed), afterwards);
+  const over = await send(PRODUCTS, "rl-noscope");
+  expect("and the sixth request that was let through is the one that is rejected", isLimited(over), over);
+}
+
+// 7. recovery once the window has passed
 {
   for (let call = 1; call <= 5; call++) await send(PRODUCTS, "rl-recover");
   const blocked = await send(PRODUCTS, "rl-recover");

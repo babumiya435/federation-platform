@@ -13,6 +13,9 @@ use hive_router::plugins::hooks::on_http_request::{
     OnHttpRequestHookFuture, OnHttpRequestHookPayload,
 };
 use hive_router::plugins::hooks::on_plugin_init::{OnPluginInitPayload, OnPluginInitResult};
+use hive_router::plugins::hooks::on_query_plan::{
+    OnQueryPlanStartHookPayload, OnQueryPlanStartHookResult,
+};
 use hive_router::plugins::hooks::on_supergraph_load::{
     OnSupergraphLoadStartHookPayload, OnSupergraphLoadStartHookResult,
 };
@@ -44,6 +47,10 @@ impl Default for RateLimitConfig {
 /// The peer address of the TCP connection, captured when the HTTP request arrives and
 /// read back in the analysis hook. Never taken from forwarded-for headers.
 struct PeerAddress(Option<IpAddr>);
+
+/// Who is calling (`sub:<subject>` or `ip:<address>`), decided in the analysis hook, where the
+/// JWT is visible, and read back in the query-plan hook, where the limit is charged.
+struct CallerId(String);
 
 pub struct RateLimitPlugin {
     rules: ArcSwap<RuleSet>,
@@ -158,21 +165,14 @@ impl RouterPlugin for RateLimitPlugin {
         }
     }
 
-    /// Runs after validation and before query planning, so a rejected request never
-    /// reaches a subgraph.
+    /// Runs after validation and before authorization. It only records who is calling: the JWT
+    /// is visible here, but nothing is charged yet, so a request that authorization then refuses
+    /// costs no quota.
     async fn on_graphql_analysis<'exec>(
         &'exec self,
         payload: &mut OnGraphqlAnalysisHookPayload<'exec>,
     ) -> OnGraphqlAnalysisHookResult {
-        let rules = self.rules.load();
-        if rules.is_empty() {
-            return OnGraphqlAnalysisHookResult::Proceed;
-        }
-
-        let operation = payload.filtered_operation_for_plan;
-        let root_type = rules.root_type(operation.operation_kind.as_ref());
-        let wanted = demands(&operation.selection_set, root_type, &rules);
-        if wanted.is_empty() {
+        if self.rules.load().is_empty() {
             return OnGraphqlAnalysisHookResult::Proceed;
         }
 
@@ -187,13 +187,44 @@ impl RouterPlugin for RateLimitPlugin {
             .context
             .get_ref::<PeerAddress>()
             .and_then(|entry| entry.0);
-        let caller = caller_id(subject.as_deref(), peer);
+        payload
+            .context
+            .insert(CallerId(caller_id(subject.as_deref(), peer)));
+
+        OnGraphqlAnalysisHookResult::Proceed
+    }
+
+    /// Runs after authorization and before the plan is built, so a rejected request never
+    /// reaches a subgraph. A request that authorization refused (HTTP 403, reject mode) never
+    /// gets here, which is why it is not charged. The start hook runs for every request,
+    /// before the plan cache is consulted.
+    async fn on_query_plan<'exec>(
+        &'exec self,
+        start_payload: OnQueryPlanStartHookPayload<'exec>,
+    ) -> OnQueryPlanStartHookResult<'exec> {
+        let rules = self.rules.load();
+        if rules.is_empty() {
+            return start_payload.proceed();
+        }
+
+        let operation = start_payload.filtered_operation_for_plan;
+        let root_type = rules.root_type(operation.operation_kind.as_ref());
+        let wanted = demands(&operation.selection_set, root_type, &rules);
+        if wanted.is_empty() {
+            return start_payload.proceed();
+        }
+
+        let caller = start_payload
+            .context
+            .get_ref::<CallerId>()
+            .map(|entry| entry.0.clone())
+            .unwrap_or_else(|| caller_id(None, None));
 
         match self.limiter.check(&caller, &wanted, Instant::now()) {
-            Ok(()) => OnGraphqlAnalysisHookResult::Proceed,
+            Ok(()) => start_payload.proceed(),
             Err(exceeded) => {
                 info!(caller = %caller, fields = exceeded.len(), "rate_limit: request rejected");
-                OnGraphqlAnalysisHookResult::EndWithResponse(rejection(&exceeded))
+                start_payload.end_with_response(rejection(&exceeded))
             }
         }
     }

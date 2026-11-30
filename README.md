@@ -141,6 +141,8 @@ load and the previous limits stay in force.
   window and `retryAfterSeconds`. Nothing is charged for any field when one is over
   limit, and a rejected request never reaches a subgraph (the router logs
   `subgraph_requests: 0`).
+- *Order:* the limit is charged after authorization, so a request refused for a missing
+  scope (HTTP 403) costs no quota.
 - *With two replicas* each counts on its own, so the effective limit is `limit × replicas`;
   shared counters need an external store and a fail-open or fail-closed choice.
 
@@ -241,7 +243,7 @@ Left out on purpose:
 
 Known limits and rough edges:
 
-- Rate limits: no `Retry-After` header (the analysis hook cannot set one; the value is in
+- Rate limits: no `Retry-After` header (the hook cannot set one; the value is in
   the error extensions); a fixed window allows up to 2× the limit across a boundary;
   anonymous callers behind a reverse proxy share one address; a conditionally skipped field
   still counts; counters sit behind one mutex.
