@@ -11,6 +11,7 @@
     "check:breaking": "tsx src/cli/breaking.ts",
     "check:policy": "tsx src/cli/policy.ts",
     "check:decisions": "tsx src/cli/decisions.ts",
+    "check:public-contract": "tsx src/cli/public-contract.ts",
     "check:all": "tsx src/cli/all.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

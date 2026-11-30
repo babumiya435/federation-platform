@@ -1,0 +1,132 @@
+schema @link(url: "https://specs.apollo.dev/link/v1.0") @link(url: "https://specs.apollo.dev/join/v0.5", for: EXECUTION) @link(url: "https://specs.apollo.dev/tag/v0.3") @link(url: "https://specs.apollo.dev/requiresScopes/v0.1", for: SECURITY) @link(url: "https://platform.local/rate-limit/v1.0", import: ["@rateLimit"]) @link(url: "https://specs.apollo.dev/inaccessible/v0.2", for: SECURITY) {
+  query: Query
+  mutation: Mutation
+}
+
+directive @join__enumValue(graph: join__Graph!) repeatable on ENUM_VALUE
+
+directive @join__graph(name: String!, url: String!) on ENUM_VALUE
+
+directive @join__field(graph: join__Graph, requires: join__FieldSet, provides: join__FieldSet, type: String, external: Boolean, override: String, usedOverridden: Boolean, overrideLabel: String, contextArguments: [join__ContextArgument!]) repeatable on FIELD_DEFINITION | INPUT_FIELD_DEFINITION
+
+input join__ContextArgument {
+  name: String!
+  type: String!
+  context: String!
+  selection: join__FieldValue!
+}
+
+directive @join__implements(graph: join__Graph!, interface: String!) repeatable on OBJECT | INTERFACE
+
+directive @join__type(graph: join__Graph!, key: join__FieldSet, extension: Boolean! = false, resolvable: Boolean! = true, isInterfaceObject: Boolean! = false) repeatable on OBJECT | INTERFACE | UNION | ENUM | INPUT_OBJECT | SCALAR
+
+directive @join__unionMember(graph: join__Graph!, member: String!) repeatable on UNION
+
+scalar join__FieldSet
+
+scalar join__FieldValue
+
+directive @link(url: String, as: String, for: link__Purpose, import: [link__Import]) repeatable on SCHEMA
+
+scalar link__Import
+
+enum link__Purpose {
+  """
+  `SECURITY` features provide metadata necessary to securely resolve fields.
+  """
+  SECURITY
+  """
+  `EXECUTION` features provide metadata necessary for operation execution.
+  """
+  EXECUTION
+}
+
+directive @tag(name: String!) repeatable on FIELD_DEFINITION | OBJECT | INTERFACE | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE | INPUT_OBJECT | INPUT_FIELD_DEFINITION | SCHEMA
+
+directive @requiresScopes(scopes: [[requiresScopes__Scope!]!]!) on FIELD_DEFINITION | OBJECT | INTERFACE | SCALAR | ENUM
+
+scalar requiresScopes__Scope
+
+enum join__Graph {
+  NODE @join__graph(name: "node", url: "http://node:4002/graphql")
+  PRODUCT @join__graph(name: "product", url: "http://product:4001/graphql")
+  REVIEWS @join__graph(name: "reviews", url: "http://reviews:4004/graphql")
+}
+
+directive @rateLimit(cost: Int! = 1, limit: Int!, windowSeconds: Int!) on FIELD_DEFINITION
+
+type Query @join__type(graph: NODE) @join__type(graph: PRODUCT) @join__type(graph: REVIEWS) {
+  node(id: ID!): Node @join__field(graph: NODE) @inaccessible
+  """All products, Relay-paginated."""
+  products(before: String, after: String, first: Int, last: Int): QueryProductsConnection! @rateLimit(limit: 5, windowSeconds: 10) @join__field(graph: PRODUCT) @tag(name: "public")
+}
+
+type PageInfo @join__type(graph: PRODUCT) {
+  hasNextPage: Boolean! @tag(name: "public")
+  hasPreviousPage: Boolean! @tag(name: "public")
+  startCursor: String @tag(name: "public")
+  endCursor: String @tag(name: "public")
+}
+
+type Product implements Node @join__type(graph: PRODUCT, key: "id") @join__type(graph: REVIEWS, key: "id", extension: true) @join__implements(graph: PRODUCT, interface: "Node") {
+  id: ID! @tag(name: "public")
+  name: String! @join__field(graph: PRODUCT) @tag(name: "public")
+  price: Float! @join__field(graph: PRODUCT) @tag(name: "public")
+  internalCost: Float! @join__field(graph: PRODUCT) @requiresScopes(scopes: [["catalog:read:internal"]]) @inaccessible
+  reviews: [Review!]! @rateLimit(limit: 20, windowSeconds: 10) @join__field(graph: REVIEWS) @tag(name: "public")
+}
+
+type QueryProductsConnection @join__type(graph: PRODUCT) {
+  pageInfo: PageInfo! @tag(name: "public")
+  edges: [QueryProductsConnectionEdge!]! @tag(name: "public")
+}
+
+type QueryProductsConnectionEdge @join__type(graph: PRODUCT) {
+  node: Product! @tag(name: "public")
+  cursor: String! @tag(name: "public")
+}
+
+type AddReviewSuccess @join__type(graph: REVIEWS) @inaccessible {
+  review: Review!
+}
+
+type InvalidRatingError implements UserError @join__type(graph: REVIEWS) @join__implements(graph: REVIEWS, interface: "UserError") @inaccessible {
+  message: String!
+  rating: Int!
+}
+
+type Mutation @join__type(graph: REVIEWS) @inaccessible {
+  addReview(input: AddReviewInput!): AddReviewResult! @rateLimit(limit: 2, windowSeconds: 10)
+}
+
+type ProductNotFoundError implements UserError @join__type(graph: REVIEWS) @join__implements(graph: REVIEWS, interface: "UserError") @inaccessible {
+  message: String!
+  productId: ID!
+}
+
+type Review implements Node @join__type(graph: REVIEWS, key: "id") @join__implements(graph: REVIEWS, interface: "Node") {
+  id: ID! @tag(name: "public")
+  rating: Int! @tag(name: "public")
+  body: String! @tag(name: "public")
+  authorEmail: String! @requiresScopes(scopes: [["reviews:read:pii"]]) @inaccessible
+  product: Product! @tag(name: "public")
+}
+
+interface Node @join__type(graph: NODE, key: "id", isInterfaceObject: true) @join__type(graph: PRODUCT, key: "id") @join__type(graph: REVIEWS, key: "id") @inaccessible {
+  id: ID!
+}
+
+interface UserError @join__type(graph: REVIEWS) @inaccessible {
+  message: String!
+}
+
+union AddReviewResult @join__type(graph: REVIEWS) @join__unionMember(graph: REVIEWS, member: "AddReviewSuccess") @join__unionMember(graph: REVIEWS, member: "ProductNotFoundError") @join__unionMember(graph: REVIEWS, member: "InvalidRatingError") @inaccessible = AddReviewSuccess | ProductNotFoundError | InvalidRatingError
+
+input AddReviewInput @join__type(graph: REVIEWS) @inaccessible {
+  productId: ID!
+  rating: Int!
+  body: String!
+  authorEmail: String!
+}
+
+directive @inaccessible on FIELD_DEFINITION | OBJECT | INTERFACE | UNION | ARGUMENT_DEFINITION | SCALAR | ENUM | ENUM_VALUE | INPUT_OBJECT | INPUT_FIELD_DEFINITION

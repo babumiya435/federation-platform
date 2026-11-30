@@ -25,7 +25,7 @@ the steps below is `docs/workflow.md`.
 ## Rules
 
 - **Never hand-edit generated files**: `subgraphs/product|reviews/schema.graphql` (from code),
-  `supergraph/supergraph.graphql`. Change the source (subgraph code, `governance/subgraphs.json`)
+  `supergraph/supergraph.graphql`, `supergraph/public.graphql`. Change the source (subgraph code, `governance/subgraphs.json`)
   and run `pnpm graph:update`. Commit what it regenerates.
 - Use `packages/rate-limit-directive` to declare `@rateLimit` and `packages/owner-check` to ask
   another subgraph whether it has an entity; do not copy either into a subgraph.

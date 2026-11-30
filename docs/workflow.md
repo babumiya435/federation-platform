@@ -31,12 +31,13 @@ rules are in [AGENTS.md](../AGENTS.md).
 | Job | It means | Usual fix |
 |-----|----------|-----------|
 | `check` | something in `pnpm check` failed: tests, generated files out of date, or the router's `fmt`, `clippy` or tests | read the first failing line; run `pnpm graph:update` for a stale-file message; `cargo fmt` in `router/` |
-| `composition` | the subgraphs do not compose, or `supergraph.graphql` is stale | fix the schema conflict named, then `pnpm graph:update` |
+| `composition` | the subgraphs do not compose, or `supergraph.graphql` or `public.graphql` is stale | fix the schema conflict named, then `pnpm graph:update` |
 | `node-rules` | the Node pattern is broken in a subgraph | the message names the rule, subgraph and type: give the type `id: ID!` and a resolvable `@key(fields: "id")`, and declare `interface Node @key(fields: "id")` in that subgraph |
 | `operations` | an operation in `clients/operations` does not validate against the schema | fix the operation, or the schema change that broke it |
 | `breaking-changes` | an operation **on the target branch** would stop validating | keep the field (deprecate it first and migrate clients), do not edit the operation to match |
 | `policy` | the API schema breaks a policy rule (`policy/...`) | the message says what to change: result union, connection shape or naming |
 | `decisions` | `@requiresScopes` or `@rateLimit` is misplaced or malformed (`decisions/...`) | object-type fields only; scopes must be in `governance/scopes.json`; check the arguments |
+| `public-contract` | a field tagged `public` breaks a rule (`public/...`) | protected fields, mutations and empty types cannot be public: drop the tag, or tag a field on the returned type |
 | `stack` | the built stack fails a script | the job prints the compose logs; reproduce with `docker compose up --build` and the script that failed |
 | `add-node-type` | adding a Node type no longer works end to end | run `node e2e/add-node-type/run.mjs` locally (needs a clean tree) |
 
@@ -60,6 +61,11 @@ change; a running router picks up the new supergraph within its poll interval (5
 
 **Add a scope.** Add it to `governance/scopes.json` with a description (format
 `<domain>:<action>:<sensitivity>`) in the same change that uses it in `@requiresScopes`.
+
+**Make a field public.** Tag it in the subgraph that owns it (`tag: "public"` on the Pothos field),
+run `pnpm graph:update`, and update the list of public fields in
+`governance/src/public-contract.test.ts` in the same change. Untagged fields stay private
+([ADR 0011](decisions/0011-public-contract.md)).
 
 **Remove or rename a field.** Deprecate first. Remove it only after the operations in
 `clients/operations` that use it are gone from the target branch.

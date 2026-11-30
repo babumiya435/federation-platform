@@ -31,8 +31,14 @@ const builder = new SchemaBuilder<{
   relay: {
     nodeQueryOptions: false,
     nodesQueryOptions: false,
-    edgesFieldOptions: { nullable: { list: false, items: false } },
-    nodeFieldOptions: { nullable: false },
+    edgesFieldOptions: { nullable: { list: false, items: false }, tag: "public" },
+    nodeFieldOptions: { nullable: false, tag: "public" },
+    cursorFieldOptions: { tag: "public" },
+    pageInfoFieldOptions: { tag: "public" },
+    hasNextPageFieldOptions: { tag: "public" },
+    hasPreviousPageFieldOptions: { tag: "public" },
+    startCursorFieldOptions: { tag: "public" },
+    endCursorFieldOptions: { tag: "public" },
   },
 });
 
@@ -55,9 +61,9 @@ const Product = builder.objectRef<ProductRecord>("Product");
 Product.implement({
   interfaces: [Node],
   fields: (fieldBuilder) => ({
-    id: fieldBuilder.exposeID("id"),
-    name: fieldBuilder.exposeString("name"),
-    price: fieldBuilder.exposeFloat("price"),
+    id: fieldBuilder.exposeID("id", { tag: "public" }),
+    name: fieldBuilder.exposeString("name", { tag: "public" }),
+    price: fieldBuilder.exposeFloat("price", { tag: "public" }),
     internalCost: fieldBuilder.exposeFloat("internalCost", {
       requiresScopes: [[SCOPES.catalogInternal]],
     }),
@@ -87,6 +93,7 @@ builder.queryType({
     products: fieldBuilder.connection({
       type: Product,
       description: "All products, Relay-paginated.",
+      tag: "public",
       directives: { rateLimit: { limit: 5, windowSeconds: 10 } },
       resolve: (_root, args, context) => resolveArrayConnection({ args }, context.store.all()),
     }),
