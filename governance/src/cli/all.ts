@@ -13,6 +13,7 @@ const checks: { name: string; command: string[] }[] = [
   { name: "breaking-changes", command: ["--filter", "@federation-platform/governance", "run", "check:breaking"] },
   { name: "policy", command: ["--filter", "@federation-platform/governance", "run", "check:policy"] },
   { name: "decisions", command: ["--filter", "@federation-platform/governance", "run", "check:decisions"] },
+  { name: "public-contract", command: ["--filter", "@federation-platform/governance", "run", "check:public-contract"] },
 ];
 
 const results = checks.map(({ name, command }) => {

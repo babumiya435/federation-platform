@@ -1,0 +1,13 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.9", import: ["@key", "@tag", "@requiresScopes"])
+
+type Item @key(fields: "id") {
+  id: ID! @tag(name: "public")
+}
+
+type Query {
+  items: [Item!]! @tag(name: "public")
+}
+
+type Mutation {
+  addItem(name: String!): Item! @tag(name: "public")
+}

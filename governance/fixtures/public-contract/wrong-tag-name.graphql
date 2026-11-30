@@ -1,0 +1,12 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.9", import: ["@key", "@tag", "@requiresScopes"])
+
+# Tags are matched exactly: "Public" and "internal" do not make a field public.
+type Item @key(fields: "id") {
+  id: ID! @tag(name: "public")
+  looksPublic: String! @tag(name: "Public")
+  marked: String! @tag(name: "internal")
+}
+
+type Query {
+  items: [Item!]! @tag(name: "public")
+}

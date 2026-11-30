@@ -1,0 +1,30 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.9", import: ["@key", "@tag"])
+
+# A public field takes an input whose field is an enum: both must be visible with it.
+# The two Unused types are not reachable from anything public and must stay hidden.
+enum Sort {
+  NEWEST
+  OLDEST
+}
+
+input ItemFilter {
+  sort: Sort
+  limit: Int
+}
+
+enum UnusedKind {
+  ONE
+}
+
+input UnusedFilter {
+  kind: UnusedKind
+}
+
+type Item @key(fields: "id") {
+  id: ID! @tag(name: "public")
+}
+
+type Query {
+  items(filter: ItemFilter): [Item!]! @tag(name: "public")
+  audit(filter: UnusedFilter): [Item!]!
+}

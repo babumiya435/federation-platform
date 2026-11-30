@@ -1,0 +1,13 @@
+extend schema @link(url: "https://specs.apollo.dev/federation/v2.9", import: ["@key", "@tag", "@requiresScopes"])
+
+# A stray field: not tagged public, so it must not reach the public contract.
+type Item @key(fields: "id") {
+  id: ID! @tag(name: "public")
+  name: String! @tag(name: "public")
+  secretNote: String!
+}
+
+type Query {
+  items: [Item!]! @tag(name: "public")
+  audit: [Item!]!
+}

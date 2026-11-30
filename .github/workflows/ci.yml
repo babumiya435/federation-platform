@@ -80,6 +80,14 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm --filter @federation-platform/governance run check:decisions
 
+  public-contract:
+    name: public-contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: pnpm --filter @federation-platform/governance run check:public-contract
+
   # The real stack: build the images (the router is a Rust build, so the layers are cached),
   # start docker compose, and run the scripts that talk to it.
   stack:
